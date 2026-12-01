@@ -6,9 +6,22 @@ Natural Resources Wales live flood warnings and alerts for Home Assistant. One s
 
 Requires Home Assistant 2026.10 or later. Add this repository to HACS as an **Integration**, download it, and configure an existing NRW **Live Flood Warnings & Alerts API Data** subscription from the [official portal](https://api-portal.naturalresources.wales/).
 
-Go to **Settings, Devices & services, Add integration**, choose **NRW Flood Direct** and paste the subscription key into the masked **API key** field. The key is stored privately in Home Assistant's config entry storage.
+Go to **Settings → Devices & services → Add integration**, choose **NRW Flood Direct** and paste your keys into the masked fields. The field names match the product names on the NRW API portal:
 
-To replace the key, open the integration and choose **Reconfigure**. If NRW rejects the key, Home Assistant also shows a repair under **Settings, Repairs** and a reauthentication prompt on the integration; either one asks for a working key and reloads the integration. A rejected key stops API requests until it is replaced.
+| Field | Needed |
+| --- | --- |
+| Open Data - Live Flood Warnings & Alerts API - Primary Key | Yes |
+| Open Data - Live Flood Warnings & Alerts API - Secondary Key | No. Used automatically if the primary key is rejected, for example while you roll keys. |
+| Open Data - 5-day Flood Risk for Wales API - Primary Key | No. Reserved for a later release; leave blank for now. |
+| Open Data - 5-day Flood Risk for Wales API - Secondary Key | No. Reserved for a later release; leave blank for now. |
+
+The keys are stored privately in Home Assistant's config entry storage.
+
+### Change or roll a key
+
+View or regenerate (roll) your keys on your [profile on the NRW API portal](https://api-portal.naturalresources.wales/profile). UK public bodies are rolling API keys more often because of raised cyber risk, so replace your keys from time to time.
+
+To enter a new key in Home Assistant, go to **Settings → Devices & services → NRW Flood Direct → Reconfigure**. Fields left blank keep the key already stored. If NRW rejects a key, Home Assistant also shows one repair under **Settings → Repairs** that asks for a working key; entering it reloads the integration and the new key is tried at once.
 
 Area selection is optional YAML. Without it the integration uses `mode: home`:
 

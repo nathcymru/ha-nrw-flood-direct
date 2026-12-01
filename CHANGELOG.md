@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 — 1 December 2026
+
+- Show one repair, not two, when NRW rejects the key. The repair asks for the new key and reloads the integration.
+- Try a replaced key at once. The wait left over from the old key's last request no longer delays the new one, so the error clears straight after the key is saved.
+- Name the key fields exactly as the NRW API portal does, and add an optional secondary key for the live warnings API, used automatically if the primary key is rejected.
+- Add optional, reserved fields for the 5-day Flood Risk for Wales API keys.
+- Add guidance on where to roll keys and how to change them under Reconfigure.
+
 ## 0.2.0 — 1 December 2026
 
 - Add the API key to the Settings interface: a masked field on setup, Reconfigure to replace it, and a reauthentication prompt. The key is stored in the private config entry; a key in YAML secrets still works as a fallback.

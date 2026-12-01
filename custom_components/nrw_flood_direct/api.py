@@ -6,6 +6,7 @@ Credentials remain only in runtime memory and one fixed-origin request header.
 
 import asyncio
 import copy
+import hashlib
 import json
 import math
 from datetime import UTC, date, datetime, timedelta
@@ -140,6 +141,20 @@ class StateStore:
                 "Persistent request ledger cannot be saved; request blocked"
             ) from None
 
+    async def use_keys(self, keys):
+        """Let a replaced key be tried at once instead of waiting out the pacing of the old one.
+
+        Only a short fingerprint of the keys is stored, never a key. Daily counts and
+        the provider's own retry delay stay in force.
+        """
+        fingerprint = hashlib.sha256("\n".join(keys).encode()).hexdigest()[:16]
+        async with self.lock:
+            if self.data.get("key_fingerprint") == fingerprint:
+                return
+            self.data["key_fingerprint"] = fingerprint
+            self.data["last_request"] = 0
+            await self._save()
+
     async def reserve(self, now):
         async with self.lock:
             day = now.astimezone(UTC).date().isoformat()
@@ -205,9 +220,13 @@ class StateStore:
             await self._save()
 
 
+class _Rejected(Exception):
+    """One key was turned down; the next key, if there is one, may still work."""
+
+
 class Client:
-    def __init__(self, session, store, key):
-        self.session, self.store, self.key = session, store, key
+    def __init__(self, session, store, key, secondary=None):
+        self.session, self.store, self.key, self.secondary = session, store, key, secondary
         self.lock = asyncio.Lock()
         self.auth_failed = False
 
@@ -233,67 +252,75 @@ class Client:
                 raise AuthError("NRW authorization rejected; update the API key in Settings")
             if not self.key:
                 raise AuthError("NRW API key is not configured; add it in Settings")
-            await self.store.reserve(utcnow())
-            try:
-                # Covers the complete body-read phase as well as connection setup.
-                async with asyncio.timeout(35):
-                    async with self.session.get(
-                        self.safe_url(ENDPOINT),
-                        headers={
-                            "Ocp-Apim-Subscription-Key": self.key,
-                            "Accept": "application/geo+json, application/json",
-                        },
-                        timeout=aiohttp.ClientTimeout(total=30, connect=10),
-                        allow_redirects=False,
-                    ) as response:
-                        if response.status in (401, 403):
-                            self.auth_failed = True
-                            raise AuthError(
-                                "NRW authorization rejected; update the API key in Settings"
+            # A rolled primary key can fall back to the secondary key of the same subscription.
+            keys = [self.key, *([self.secondary] if self.secondary else [])]
+            for index, key in enumerate(keys):
+                if index:
+                    await asyncio.sleep(MIN_REQUEST_SECONDS)
+                await self.store.reserve(utcnow())
+                try:
+                    return await self._fetch(key)
+                except _Rejected:
+                    continue
+            self.auth_failed = True
+            raise AuthError("NRW authorization rejected; update the API key in Settings")
+
+    async def _fetch(self, key):
+        try:
+            # Covers the complete body-read phase as well as connection setup.
+            async with asyncio.timeout(35):
+                async with self.session.get(
+                    self.safe_url(ENDPOINT),
+                    headers={
+                        "Ocp-Apim-Subscription-Key": key,
+                        "Accept": "application/geo+json, application/json",
+                    },
+                    timeout=aiohttp.ClientTimeout(total=30, connect=10),
+                    allow_redirects=False,
+                ) as response:
+                    if response.status in (401, 403):
+                        raise _Rejected
+                    if response.status == 429:
+                        now = utcnow()
+                        seconds = retry_seconds(response.headers.get("Retry-After"), now)
+                        deadline = (
+                            now + timedelta(seconds=seconds)
+                            if seconds
+                            else (now + timedelta(days=1)).replace(
+                                hour=0, minute=0, second=5, microsecond=0
                             )
-                        if response.status == 429:
-                            now = utcnow()
-                            seconds = retry_seconds(response.headers.get("Retry-After"), now)
-                            deadline = (
-                                now + timedelta(seconds=seconds)
-                                if seconds
-                                else (now + timedelta(days=1)).replace(
-                                    hour=0, minute=0, second=5, microsecond=0
-                                )
-                            )
-                            await self.store.block(deadline)
-                            raise LimitError("NRW provider quota reached")
-                        if response.status != 200:
-                            if response.status >= 500:
-                                await self._backoff()
-                                if response.status == 503:
-                                    now = utcnow()
-                                    delay = retry_seconds(response.headers.get("Retry-After"), now)
-                                    if delay is not None:
-                                        await self.store.block(now + timedelta(seconds=delay))
-                            raise ProviderError(f"NRW HTTP {response.status}")
-                        body = bytearray()
-                        async for chunk in response.content.iter_chunked(65536):
-                            body.extend(chunk)
-                            if len(body) > MAX_BYTES:
-                                raise ProviderError("NRW response exceeds its size bound")
-                        try:
-                            value = json.loads(body)
-                        except UnicodeDecodeError, ValueError:
-                            raise ProviderError("NRW response is malformed") from None
-                        if self.key.encode() in body:
-                            raise ProviderError(
-                                "NRW response contains unexpected authentication data"
-                            )
-                        headers = {
-                            name: response.headers[name]
-                            for name in ("Date", "Age")
-                            if name in response.headers
-                        }
-                        return value, headers
-            except aiohttp.ClientError, TimeoutError:
-                await self._backoff()
-                raise ProviderError("NRW connection failed") from None
+                        )
+                        await self.store.block(deadline)
+                        raise LimitError("NRW provider quota reached")
+                    if response.status != 200:
+                        if response.status >= 500:
+                            await self._backoff()
+                            if response.status == 503:
+                                now = utcnow()
+                                delay = retry_seconds(response.headers.get("Retry-After"), now)
+                                if delay is not None:
+                                    await self.store.block(now + timedelta(seconds=delay))
+                        raise ProviderError(f"NRW HTTP {response.status}")
+                    body = bytearray()
+                    async for chunk in response.content.iter_chunked(65536):
+                        body.extend(chunk)
+                        if len(body) > MAX_BYTES:
+                            raise ProviderError("NRW response exceeds its size bound")
+                    try:
+                        value = json.loads(body)
+                    except UnicodeDecodeError, ValueError:
+                        raise ProviderError("NRW response is malformed") from None
+                    if key.encode() in body:
+                        raise ProviderError("NRW response contains unexpected authentication data")
+                    headers = {
+                        name: response.headers[name]
+                        for name in ("Date", "Age")
+                        if name in response.headers
+                    }
+                    return value, headers
+        except aiohttp.ClientError, TimeoutError:
+            await self._backoff()
+            raise ProviderError("NRW connection failed") from None
 
     async def _backoff(self):
         delay = min(3600, 60 * 2 ** min(self.store.data["failures"], 6))

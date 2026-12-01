@@ -12,7 +12,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.reload import async_integration_yaml_config
 
 from .api import Client, ProviderError, StateStore
-from .const import CONF_API_KEY, DOMAIN, NAME
+from .const import CONF_API_KEY, CONF_API_KEY_SECONDARY, DOMAIN, NAME
 from .coordinator import FloodCoordinator
 from .model import DataError, scope
 
@@ -106,10 +106,13 @@ async def async_setup_entry(hass, entry: ConfigEntry):
     key = entry.data.get(CONF_API_KEY) or yaml_key
     if not key:
         raise ConfigEntryAuthFailed("The NRW API key is not set")
+    secondary = entry.data.get(CONF_API_KEY_SECONDARY)
     store = StateStore(hass)
     try:
         await store.load()
-        client = Client(async_get_clientsession(hass), store, key)
+        # A replaced key is tried at once rather than after the old key's wait.
+        await store.use_keys([key, secondary or ""])
+        client = Client(async_get_clientsession(hass), store, key, secondary)
         coordinator = FloodCoordinator(hass, entry, client, config)
     except (ProviderError, DataError) as err:
         raise ConfigEntryError(str(err)) from None
