@@ -1,3 +1,4 @@
+# Optional. The API key is entered in Settings, Devices & services, NRW Flood Direct.
+# A key in secrets.yaml (api_key: !secret nrw_flood_direct_api_key) still works for older setups.
 nrw_flood_direct:
-  api_key: !secret nrw_flood_direct_api_key
   mode: home

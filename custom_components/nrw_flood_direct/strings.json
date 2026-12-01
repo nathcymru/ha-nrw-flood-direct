@@ -1,1 +1,54 @@
-{"config":{"abort":{"yaml_required":"Configure NRW Flood Direct in configuration.yaml using an API !secret and explicit flood-area selection, then restart Home Assistant.","already_configured":"NRW Flood Direct is already configured."}}}
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "NRW flood warnings",
+        "description": "Enter the API key from your Natural Resources Wales developer account. It is stored privately in Home Assistant.",
+        "data": {
+          "api_key": "API key"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Replace the NRW API key",
+        "description": "Natural Resources Wales did not accept the current API key. Enter a working key.",
+        "data": {
+          "api_key": "API key"
+        }
+      },
+      "reconfigure": {
+        "title": "Replace the NRW API key",
+        "description": "Enter the new API key. It replaces the stored key.",
+        "data": {
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "invalid_key": "Enter the key as shown in your Natural Resources Wales developer account, with no spaces."
+    },
+    "abort": {
+      "already_configured": "NRW Flood Direct is already set up.",
+      "reauth_successful": "The API key was replaced.",
+      "reconfigure_successful": "The API key was replaced."
+    }
+  },
+  "issues": {
+    "api_key_rejected": {
+      "title": "NRW flood warnings need a working API key",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Replace the NRW API key",
+            "description": "Natural Resources Wales did not accept the stored API key, so flood warnings cannot be checked. Sign in to your Natural Resources Wales developer account, copy a working subscription key and enter it here.",
+            "data": {
+              "api_key": "API key"
+            }
+          }
+        },
+        "error": {
+          "invalid_key": "Enter the key as shown in your Natural Resources Wales developer account, with no spaces."
+        }
+      }
+    }
+  }
+}

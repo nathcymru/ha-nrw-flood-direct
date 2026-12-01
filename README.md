@@ -6,21 +6,18 @@ Natural Resources Wales live flood warnings and alerts for Home Assistant. One s
 
 Requires Home Assistant 2026.10 or later. Add this repository to HACS as an **Integration**, download it, and configure an existing NRW **Live Flood Warnings & Alerts API Data** subscription from the [official portal](https://api-portal.naturalresources.wales/).
 
-Put your subscription key in `secrets.yaml` and keep that file private:
+Go to **Settings, Devices & services, Add integration**, choose **NRW Flood Direct** and paste the subscription key into the masked **API key** field. The key is stored privately in Home Assistant's config entry storage.
 
-```yaml
-nrw_flood_direct_api_key: "YOUR_EXISTING_SUBSCRIPTION_KEY"
-```
+To replace the key, open the integration and choose **Reconfigure**. If NRW rejects the key, Home Assistant also shows a repair under **Settings, Repairs** and a reauthentication prompt on the integration; either one asks for a working key and reloads the integration. A rejected key stops API requests until it is replaced.
 
-In `configuration.yaml`:
+Area selection is optional YAML. Without it the integration uses `mode: home`:
 
 ```yaml
 nrw_flood_direct:
-  api_key: !secret nrw_flood_direct_api_key
   mode: home
 ```
 
-Check configuration and restart Home Assistant. The imported integration entry contains no credentials. A rejected key stops API requests until the integration is reloaded with corrected YAML.
+A key in `secrets.yaml` (`api_key: !secret nrw_flood_direct_api_key` under `nrw_flood_direct:`) still works for older setups, but a key entered in Settings takes priority.
 
 ## Location and area selection
 
@@ -72,7 +69,7 @@ The integration retrieves the complete nationwide GeoJSON feed once every 15 min
 
 Provider 429 retry delays, authentication rejection, network backoff, fixed HTTPS origins, no redirects, 4 MiB body limits and bounded request timeouts prevent uncontrolled retries. Source failures immediately invalidate current warning availability; a fresh cached response survives restart without an extra request. Failed attempts cannot resurrect an older successful response. A successful empty matching set means **no matching warnings**, not no flood risk.
 
-API keys stay in YAML secrets and runtime memory. They are not copied into config entries, logs, diagnostics, entity attributes or public assets. Keep `.storage/nrw_flood_direct_runtime.json` when restoring a deployment so request counters are not reset.
+API keys are stored in the private config entry (or YAML secrets for older setups) and held in runtime memory. They are never written to logs, diagnostics, entity attributes, service responses or public assets, and the form field is masked. Keep `.storage/nrw_flood_direct_runtime.json` when restoring a deployment so request counters are not reset.
 
 ## Data sources and attribution
 
