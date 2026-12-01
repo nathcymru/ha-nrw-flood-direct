@@ -5,7 +5,8 @@ from dataclasses import dataclass
 import probatio as vol
 from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.exceptions import ConfigEntryError
+from homeassistant.core import SupportsResponse
+from homeassistant.exceptions import ConfigEntryError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.reload import async_integration_yaml_config
@@ -50,7 +51,39 @@ class Runtime:
     coordinator: FloodCoordinator
 
 
+def register_flood_areas_action(hass):
+    """Expose the outline of each flood area with a warning or alert in force for the home."""
+    if hass.services.has_service(DOMAIN, "get_flood_areas"):
+        return
+
+    async def get_flood_areas(call):
+        entries = hass.config_entries.async_entries(DOMAIN)
+        runtime = getattr(entries[0], "runtime_data", None) if entries else None
+        if runtime is None:
+            raise ServiceValidationError("Flood warnings are not configured")
+        coordinator = runtime.coordinator
+        summary = coordinator.warnings()
+        areas = coordinator.home_areas
+        if summary is None or areas is None:
+            return {"available": False, "areas": {}}
+        outlines = areas.outlines
+        return {
+            "available": True,
+            "home": {"latitude": hass.config.latitude, "longitude": hass.config.longitude},
+            "areas": {
+                row["area_code"]: outlines[row["area_code"]]
+                for row in summary["warnings"]
+                if row["area_code"] in outlines
+            },
+        }
+
+    hass.services.async_register(
+        DOMAIN, "get_flood_areas", get_flood_areas, supports_response=SupportsResponse.ONLY
+    )
+
+
 async def async_setup(hass, config):
+    register_flood_areas_action(hass)
     if DOMAIN in config:
         hass.async_create_task(
             hass.config_entries.flow.async_init(
