@@ -276,3 +276,22 @@ async def test_empty_home_selection_never_hides_missing_or_failed_data(tmp_path,
         assert warning._async_calculate_state().state == "unavailable"
     finally:
         await hass.async_stop()
+
+
+@pytest.mark.asyncio
+async def test_a_replaced_key_is_tried_at_once(tmp_path):
+    hass = HomeAssistant(str(tmp_path))
+    try:
+        store = StateStore(hass)
+        await store.load()
+        await store.use_keys(["OLD_KEY", ""])
+        store.data["last_request"] = utcnow().timestamp()
+        # The same keys keep the wait that protects the request budget.
+        await store.use_keys(["OLD_KEY", ""])
+        assert store.data["last_request"] > 0
+        # A replaced key clears only the wait, and the stored value is a fingerprint, not the key.
+        await store.use_keys(["NEW_KEY", ""])
+        assert store.data["last_request"] == 0
+        assert "NEW_KEY" not in str(store.data)
+    finally:
+        await hass.async_stop()

@@ -17,4 +17,10 @@ SEVERITIES = {
 }
 ATTRIBUTION = "Flood warning data supplied by Natural Resources Wales"
 CONF_API_KEY = "api_key"
+CONF_API_KEY_SECONDARY = "api_key_secondary"
+# Reserved for a later release; stored now so setting them up later needs no new prompt.
+CONF_RISK_KEY = "flood_risk_key"
+CONF_RISK_KEY_SECONDARY = "flood_risk_key_secondary"
+KEY_FIELDS = (CONF_API_KEY, CONF_API_KEY_SECONDARY, CONF_RISK_KEY, CONF_RISK_KEY_SECONDARY)
+KEY_PORTAL_URL = "https://api-portal.naturalresources.wales/profile"
 ISSUE_API_KEY_REJECTED = "api_key_rejected"

@@ -2,34 +2,61 @@
   "config": {
     "step": {
       "user": {
-        "title": "NRW flood warnings",
-        "description": "Enter the API key from your Natural Resources Wales developer account. It is stored privately in Home Assistant.",
+        "title": "NRW flood warnings keys",
+        "description": "Enter the keys from your Natural Resources Wales subscriptions. You can view or regenerate (roll) them at [your profile on the NRW API portal](https://api-portal.naturalresources.wales/profile). UK public bodies are rolling API keys more often because of raised cyber risk, so replace your keys from time to time. To change a key later, go to Settings → Devices & services → NRW Flood Direct → Reconfigure.",
         "data": {
-          "api_key": "API key"
+          "api_key": "Open Data - Live Flood Warnings & Alerts API - Primary Key",
+          "api_key_secondary": "Open Data - Live Flood Warnings & Alerts API - Secondary Key",
+          "flood_risk_key": "Open Data - 5-day Flood Risk for Wales API - Primary Key",
+          "flood_risk_key_secondary": "Open Data - 5-day Flood Risk for Wales API - Secondary Key"
+        },
+        "data_description": {
+          "api_key": "Required. Used to check live flood warnings and alerts.",
+          "api_key_secondary": "Optional. Used automatically if the primary key is rejected, for example while you roll your keys.",
+          "flood_risk_key": "Optional. Reserved for a later release. Leave blank for now.",
+          "flood_risk_key_secondary": "Optional. Reserved for a later release. Leave blank for now."
         }
       },
       "reauth_confirm": {
         "title": "Replace the NRW API key",
-        "description": "Natural Resources Wales did not accept the current API key. Enter a working key.",
+        "description": "Natural Resources Wales did not accept the stored key. Copy a working key from [your profile on the NRW API portal](https://api-portal.naturalresources.wales/profile) and enter it here. To change a key later, go to Settings → Devices & services → NRW Flood Direct → Reconfigure.",
         "data": {
-          "api_key": "API key"
+          "api_key": "Open Data - Live Flood Warnings & Alerts API - Primary Key",
+          "api_key_secondary": "Open Data - Live Flood Warnings & Alerts API - Secondary Key",
+          "flood_risk_key": "Open Data - 5-day Flood Risk for Wales API - Primary Key",
+          "flood_risk_key_secondary": "Open Data - 5-day Flood Risk for Wales API - Secondary Key"
+        },
+        "data_description": {
+          "api_key": "Required. Used to check live flood warnings and alerts.",
+          "api_key_secondary": "Optional. Used automatically if the primary key is rejected, for example while you roll your keys.",
+          "flood_risk_key": "Optional. Reserved for a later release. Leave blank for now.",
+          "flood_risk_key_secondary": "Optional. Reserved for a later release. Leave blank for now."
         }
       },
       "reconfigure": {
-        "title": "Replace the NRW API key",
-        "description": "Enter the new API key. It replaces the stored key.",
+        "title": "Replace NRW API keys",
+        "description": "Enter the keys you want to replace. Fields left blank keep the key already stored. You can view or regenerate (roll) keys at [your profile on the NRW API portal](https://api-portal.naturalresources.wales/profile). UK public bodies are rolling API keys more often because of raised cyber risk, so replace your keys from time to time.",
         "data": {
-          "api_key": "API key"
+          "api_key": "Open Data - Live Flood Warnings & Alerts API - Primary Key",
+          "api_key_secondary": "Open Data - Live Flood Warnings & Alerts API - Secondary Key",
+          "flood_risk_key": "Open Data - 5-day Flood Risk for Wales API - Primary Key",
+          "flood_risk_key_secondary": "Open Data - 5-day Flood Risk for Wales API - Secondary Key"
+        },
+        "data_description": {
+          "api_key": "Required. Used to check live flood warnings and alerts.",
+          "api_key_secondary": "Optional. Used automatically if the primary key is rejected, for example while you roll your keys.",
+          "flood_risk_key": "Optional. Reserved for a later release. Leave blank for now.",
+          "flood_risk_key_secondary": "Optional. Reserved for a later release. Leave blank for now."
         }
       }
     },
     "error": {
-      "invalid_key": "Enter the key as shown in your Natural Resources Wales developer account, with no spaces."
+      "invalid_key": "Enter the key as shown on the NRW API portal, with no spaces. The live warnings primary key is needed on first setup."
     },
     "abort": {
       "already_configured": "NRW Flood Direct is already set up.",
       "reauth_successful": "The API key was replaced.",
-      "reconfigure_successful": "The API key was replaced."
+      "reconfigure_successful": "The API keys were replaced."
     }
   },
   "issues": {
@@ -39,14 +66,19 @@
         "step": {
           "confirm": {
             "title": "Replace the NRW API key",
-            "description": "Natural Resources Wales did not accept the stored API key, so flood warnings cannot be checked. Sign in to your Natural Resources Wales developer account, copy a working subscription key and enter it here.",
+            "description": "Natural Resources Wales did not accept the stored key for “Open Data - Live Flood Warnings & Alerts API”, so flood warnings cannot be checked. Copy a working key from [your profile on the NRW API portal](https://api-portal.naturalresources.wales/profile) and enter it here. If you have rolled your keys, you can add the secondary key too. UK public bodies are rolling API keys more often because of raised cyber risk, so replace your keys from time to time.",
             "data": {
-              "api_key": "API key"
+              "api_key": "Open Data - Live Flood Warnings & Alerts API - Primary Key",
+              "api_key_secondary": "Open Data - Live Flood Warnings & Alerts API - Secondary Key"
+            },
+            "data_description": {
+              "api_key": "Required. Used to check live flood warnings and alerts.",
+              "api_key_secondary": "Optional. Used automatically if the primary key is rejected, for example while you roll your keys."
             }
           }
         },
         "error": {
-          "invalid_key": "Enter the key as shown in your Natural Resources Wales developer account, with no spaces."
+          "invalid_key": "Enter the key as shown on the NRW API portal, with no spaces."
         }
       }
     }

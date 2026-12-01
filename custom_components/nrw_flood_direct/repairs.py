@@ -4,8 +4,10 @@ from homeassistant.components.repairs import RepairsFlow
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
-from .config_flow import KEY_SCHEMA, clean_key
-from .const import CONF_API_KEY, DOMAIN, ISSUE_API_KEY_REJECTED
+from .config_flow import entered_keys, keys_schema
+from .const import CONF_API_KEY, CONF_API_KEY_SECONDARY, DOMAIN, ISSUE_API_KEY_REJECTED
+
+FIELDS = (CONF_API_KEY, CONF_API_KEY_SECONDARY)
 
 
 class ApiKeyRepairFlow(RepairsFlow):
@@ -18,17 +20,19 @@ class ApiKeyRepairFlow(RepairsFlow):
     async def async_step_confirm(self, user_input=None):
         errors = {}
         if user_input is not None:
-            key = clean_key(user_input.get(CONF_API_KEY))
+            keys = entered_keys(user_input, FIELDS)
             entry = self.hass.config_entries.async_get_entry(self._entry_id)
-            if key and entry is not None:
-                self.hass.config_entries.async_update_entry(
-                    entry, data={**entry.data, CONF_API_KEY: key}
-                )
+            if keys.get(CONF_API_KEY) and all(keys.values()) and entry is not None:
+                self.hass.config_entries.async_update_entry(entry, data={**entry.data, **keys})
                 ir.async_delete_issue(self.hass, DOMAIN, ISSUE_API_KEY_REJECTED)
                 self.hass.config_entries.async_schedule_reload(entry.entry_id)
                 return self.async_create_entry(data={})
-            errors[CONF_API_KEY] = "invalid_key"
-        return self.async_show_form(step_id="confirm", data_schema=KEY_SCHEMA, errors=errors)
+            errors["base"] = "invalid_key"
+        return self.async_show_form(
+            step_id="confirm",
+            data_schema=keys_schema(require_primary=True, fields=FIELDS),
+            errors=errors,
+        )
 
 
 async def async_create_fix_flow(hass: HomeAssistant, issue_id, data):

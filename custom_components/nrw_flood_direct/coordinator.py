@@ -3,7 +3,6 @@
 import logging
 from datetime import timedelta
 
-from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -107,9 +106,10 @@ class FloodCoordinator(DataUpdateCoordinator):
             return {"fetched_at": fetched.isoformat(), "response_time": response_time, "rows": rows}
         except AuthError as err:
             self.error_code = str(err)
+            # One repair only: it asks for the new key and reloads. Raising the
+            # reauthentication error as well would put a second prompt on the Repairs page.
             self._raise_key_issue()
-            # Starts the reauthentication prompt as well as the repair.
-            raise ConfigEntryAuthFailed(self.error_code) from None
+            raise UpdateFailed(self.error_code) from None
         except (ProviderError, DataError) as err:
             self.error_code = str(err)
             raise UpdateFailed(self.error_code) from None
