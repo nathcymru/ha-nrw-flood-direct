@@ -3,10 +3,12 @@
 import logging
 from datetime import timedelta
 
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import ProviderError, utcnow
-from .const import DOMAIN, POLL_SECONDS, STALE_SECONDS
+from .api import AuthError, ProviderError, utcnow
+from .const import DOMAIN, ISSUE_API_KEY_REJECTED, POLL_SECONDS, STALE_SECONDS
 from .geometry import HomeAreas
 from .model import DataError, normalize, scope, select, source_time, timestamp
 
@@ -28,6 +30,21 @@ class FloodCoordinator(DataUpdateCoordinator):
             HomeAreas(hass, client.session, client.store) if config["mode"] == "home" else None
         )
         self.error_code = None
+
+    def _raise_key_issue(self):
+        """Tell the person, on the Repairs page, that the key must be replaced."""
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            ISSUE_API_KEY_REJECTED,
+            is_fixable=True,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key=ISSUE_API_KEY_REJECTED,
+            data={"entry_id": self.config_entry.entry_id},
+        )
+
+    def _clear_key_issue(self):
+        ir.async_delete_issue(self.hass, DOMAIN, ISSUE_API_KEY_REJECTED)
 
     @property
     def scope(self):
@@ -86,7 +103,13 @@ class FloodCoordinator(DataUpdateCoordinator):
                 }
             )
             self.error_code = None
+            self._clear_key_issue()
             return {"fetched_at": fetched.isoformat(), "response_time": response_time, "rows": rows}
+        except AuthError as err:
+            self.error_code = str(err)
+            self._raise_key_issue()
+            # Starts the reauthentication prompt as well as the repair.
+            raise ConfigEntryAuthFailed(self.error_code) from None
         except (ProviderError, DataError) as err:
             self.error_code = str(err)
             raise UpdateFailed(self.error_code) from None
