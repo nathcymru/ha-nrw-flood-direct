@@ -24,6 +24,10 @@ class ProviderError(Exception):
     """A deliberately sanitized error safe to expose in status/logs."""
 
 
+class AuthError(ProviderError):
+    """The provider turned the subscription key down."""
+
+
 class LimitError(ProviderError):
     """A durable budget or retry guard prevented a request."""
 
@@ -226,9 +230,9 @@ class Client:
     async def get(self):
         async with self.lock:
             if self.auth_failed:
-                raise ProviderError("NRW authorization rejected; update YAML secret and reload")
+                raise AuthError("NRW authorization rejected; update the API key in Settings")
             if not self.key:
-                raise ProviderError("NRW API secret is not configured")
+                raise AuthError("NRW API key is not configured; add it in Settings")
             await self.store.reserve(utcnow())
             try:
                 # Covers the complete body-read phase as well as connection setup.
@@ -244,8 +248,8 @@ class Client:
                     ) as response:
                         if response.status in (401, 403):
                             self.auth_failed = True
-                            raise ProviderError(
-                                "NRW authorization rejected; update YAML secret and reload"
+                            raise AuthError(
+                                "NRW authorization rejected; update the API key in Settings"
                             )
                         if response.status == 429:
                             now = utcnow()

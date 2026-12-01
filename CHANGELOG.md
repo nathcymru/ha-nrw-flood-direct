@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — 1 December 2026
+
+- Add the API key to the Settings interface: a masked field on setup, Reconfigure to replace it, and a reauthentication prompt. The key is stored in the private config entry; a key in YAML secrets still works as a fallback.
+- Raise a fixable repair, and start reauthentication, when NRW rejects the key. The repair clears once a working key is entered.
+- Make `api_key` and `mode` optional in YAML (`mode` defaults to `home`).
+- Replace the icon with the supplied artwork.
+
 ## 0.1.1 — 28 October 2026
 
 - Treat a successful complete empty home-area lookup as a valid selection. A fresh successful warning feed now produces `none` and zero counts when no warnings match, instead of unavailable sensors.

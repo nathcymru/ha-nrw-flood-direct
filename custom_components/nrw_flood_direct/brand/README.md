@@ -1,1 +1,1 @@
-Original shield-and-waves artwork for this independent community integration. Copyright2026 nathcymru, MIT. This is not an NRW logo. icon.svg is the editable source; PNGs provide Home Assistant brand sizes.
+Unofficial icon for this independent community integration, using the Natural Resources Wales logo with an Unofficial ribbon. It does not imply endorsement. `icon.png` is 256 × 256 pixels and `icon@2x.png` is 512 × 512 pixels, the Home Assistant brand sizes.

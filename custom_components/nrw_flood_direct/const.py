@@ -16,3 +16,5 @@ SEVERITIES = {
     4: "no_longer_in_force",
 }
 ATTRIBUTION = "Flood warning data supplied by Natural Resources Wales"
+CONF_API_KEY = "api_key"
+ISSUE_API_KEY_REJECTED = "api_key_rejected"
