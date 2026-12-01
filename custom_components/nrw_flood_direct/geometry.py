@@ -110,7 +110,7 @@ def contains(geometry, longitude, latitude):
     return False
 
 
-def parse_areas(payload, latitude, longitude):
+def parse_areas(payload, latitude, longitude, outlines=None):
     if not isinstance(payload, dict) or payload.get("type") != "FeatureCollection":
         raise DataError("Official area lookup returned invalid data")
     features = payload.get("features")
@@ -146,6 +146,8 @@ def parse_areas(payload, latitude, longitude):
         if code in areas and areas[code] != name:
             raise DataError("Official area lookup has conflicting identifiers")
         areas[code] = name
+        if outlines is not None:
+            outlines[code] = feature.get("geometry")
     return areas
 
 
@@ -176,6 +178,12 @@ class HomeAreas:
             return cached
         except DataError, KeyError, TypeError:
             return None
+
+    @property
+    def outlines(self):
+        cached = self._cached()
+        found = cached.get("outlines") if cached else None
+        return found if isinstance(found, dict) else {}
 
     @property
     def status(self):
@@ -210,6 +218,7 @@ class HomeAreas:
         lat, lon = self.hass.config.latitude, self.hass.config.longitude
         point(lat, lon)
         areas = {}
+        outlines = {}
         retry_after = None
         try:
             for layer in LAYERS:
@@ -236,7 +245,7 @@ class HomeAreas:
                             if len(body) > MAX_BYTES:
                                 raise ProviderError("Official area lookup exceeds its size bound")
                         try:
-                            parsed = parse_areas(json.loads(body), lat, lon)
+                            parsed = parse_areas(json.loads(body), lat, lon, outlines)
                         except ValueError, UnicodeDecodeError:
                             raise ProviderError(
                                 "Official area lookup returned invalid geometry"
@@ -251,6 +260,7 @@ class HomeAreas:
                     "location_hash": location_hash(lat, lon),
                     "resolved_at": utcnow().isoformat(),
                     "areas": areas,
+                    "outlines": {code: outlines[code] for code in areas if code in outlines},
                 }
             )
         except ProviderError, DataError, aiohttp.ClientError, TimeoutError:

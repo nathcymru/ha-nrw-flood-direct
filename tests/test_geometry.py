@@ -110,6 +110,10 @@ def test_bad_geometries_are_unknown_not_outside(geometry):
 def test_counts_join_crs_and_local_intersection_are_verified():
     assert parse_areas(areas(), 53, -3) == {"TEST001": "Synthetic area"}
     assert parse_areas(areas(None), 53, -3) == {}
+    outlines = {}
+    parse_areas(areas(), 53, -3, outlines)
+    assert list(outlines) == ["TEST001"]
+    assert outlines["TEST001"]["type"] in ("Polygon", "MultiPolygon")
     mutations = [
         lambda x: x.update(numberMatched=2),
         lambda x: x.update(crs=None),
