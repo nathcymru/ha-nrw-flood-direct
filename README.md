@@ -96,4 +96,4 @@ Independent community software, not an official NRW application. Code is MIT lic
 
 ## Development
 
-Run `pytest`, `ruff check .`, and `ruff format --check .` with Python 3.14 and Home Assistant 2026.10.4. Tests use synthetic warnings and HTTP responses, including actual Home Assistant configuration/entity classes. They do not spend API quota.
+Run `pytest`, `ruff check .`, and `ruff format --check .` with Python 3.14 and Home Assistant Core 2026.12.2. Tests use synthetic warnings and HTTP responses, including actual Home Assistant configuration/entity classes. They do not spend API quota.
