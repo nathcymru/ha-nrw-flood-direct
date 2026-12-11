@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2 — 11 December 2026
+
+- **Security notice:** Update Home Assistant Core immediately if you run 2026.12.1 or earlier. Upgrade to 2026.12.2 or later. Updating this integration alone does not patch Home Assistant Core. See the [official security alert](https://alerts.home-assistant.io/alerts/orjson/).
+- Update the Core and Pillow versions used in CI and development. Integration runtime requirements are unchanged.
+
 ## 0.2.1 — 1 December 2026
 
 - Show one repair, not two, when NRW rejects the key. The repair asks for the new key and reloads the integration.
